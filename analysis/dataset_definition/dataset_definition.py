@@ -396,7 +396,7 @@ for name, codes in olists.items():
             f"idenom_num_{name}",
             case(
                 when(tmp_pnumer_bin_start == 1).then(0),
-                otherwise = maximum_of(0,(tmp_idenom_num - start_date).days)
+                otherwise = maximum_of(0,(tmp_idenom_num - start_date).days + 1)
             )
         )
 
@@ -405,7 +405,7 @@ for name, codes in olists.items():
             dataset,
             f"fnumer_bin_1y_{name}",
             case(when((getattr(dataset,f"inumer_bin_{name}")==1) & 
-                    ((death_date - tmp_incident_date).years <=1) &
+                    ((death_date - tmp_incident_date).days <= 365) &
                     (practice_registrations.exists_for_patient_on(death_date))
                     ).then(1),
                 otherwise=0
@@ -416,7 +416,7 @@ for name, codes in olists.items():
             dataset,
             f"fnumer_bin_5y_{name}",
             case(when((getattr(dataset,f"inumer_bin_{name}")==1) & 
-                    ((death_date - tmp_incident_date).years <=5) &
+                    ((death_date - tmp_incident_date).days <= 5*365) &
                     (practice_registrations.exists_for_patient_on(death_date))
                     ).then(1),
                 otherwise=0
@@ -453,7 +453,7 @@ for name in ['ad', 'vd', 'ud', 'ftd', 'dlb', 'advdmixed', 'osdmixed']:
         f"idenom_num_{name}",
         case(
             when(prevalent_dementia_start == 1).then(0),
-            otherwise = maximum_of(0,(tmp_idenom_num - start_date).days)
+            otherwise = maximum_of(0,(tmp_idenom_num - start_date).days + 1)
         )
     )
     
@@ -462,7 +462,7 @@ for name in ['ad', 'vd', 'ud', 'ftd', 'dlb', 'advdmixed', 'osdmixed']:
         dataset,
         f"fnumer_bin_1y_{name}",
         case(when((getattr(dataset,f"inumer_bin_{name}")==1) & 
-                ((death_date - inci_dementia_1).years <=1) &
+                ((death_date - inci_dementia_1).days <= 365) &
                 (practice_registrations.exists_for_patient_on(death_date))
                 ).then(1),
             otherwise=0
@@ -473,7 +473,7 @@ for name in ['ad', 'vd', 'ud', 'ftd', 'dlb', 'advdmixed', 'osdmixed']:
         dataset,
         f"fnumer_bin_5y_{name}",
         case(when((getattr(dataset,f"inumer_bin_{name}")==1) & 
-                ((death_date - inci_dementia_1).years <=5) &
+                ((death_date - inci_dementia_1).days <= 5*365) &
                 (practice_registrations.exists_for_patient_on(death_date))
                 ).then(1),
             otherwise=0

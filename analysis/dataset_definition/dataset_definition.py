@@ -395,8 +395,8 @@ for name, codes in olists.items():
             dataset,
             f"idenom_num_{name}",
             case(
-                when(tmp_pnumer_bin_start == 1).then(0),
-                otherwise = maximum_of(0.0,(tmp_idenom_num - start_date).days + .5)
+                when(tmp_pnumer_bin_start == 1).then(0.0),
+                otherwise = maximum_of(0.0,(tmp_idenom_num - start_date).days.as_float() + .5)
             )
         )
 
@@ -452,8 +452,8 @@ for name in ['ad', 'vd', 'ud', 'ftd', 'dlb', 'advdmixed', 'osdmixed']:
         dataset,
         f"idenom_num_{name}",
         case(
-            when(prevalent_dementia_start == 1).then(0),
-            otherwise = maximum_of(0.0,(tmp_idenom_num - start_date).days + .5)
+            when(prevalent_dementia_start == 1).then(0.0),
+            otherwise = maximum_of(0.0,(tmp_idenom_num - start_date).days.as_float() + .5)
         )
     )
     

@@ -396,7 +396,7 @@ for name, codes in olists.items():
             f"idenom_num_{name}",
             case(
                 when(tmp_pnumer_bin_start == 1).then(0),
-                otherwise = maximum_of(0,(tmp_idenom_num - start_date).days + .5)
+                otherwise = maximum_of(0.0,(tmp_idenom_num - start_date).days + .5)
             )
         )
 
@@ -453,7 +453,7 @@ for name in ['ad', 'vd', 'ud', 'ftd', 'dlb', 'advdmixed', 'osdmixed']:
         f"idenom_num_{name}",
         case(
             when(prevalent_dementia_start == 1).then(0),
-            otherwise = maximum_of(0,(tmp_idenom_num - start_date).days + .5)
+            otherwise = maximum_of(0.0,(tmp_idenom_num - start_date).days + .5)
         )
     )
     

@@ -47,19 +47,19 @@ df[,
   )
 ]
 df[,
-  cov_cat_cms := cut(
+  cov_cat_cms := as.character(cut(
     cov_num_cms,
-    breaks = quantile(cov_num_cms, probs = seq(0, 1, 0.25), na.rm = TRUE),
-    labels = c("Q1", "Q2", "Q3", "Q4"),
+    breaks = c(-1,0,3,6,11),
+    labels = c('Q1', 'Q2', 'Q3', 'Q4'),
+    right = TRUE,
     include.lowest = TRUE
-  )
+  ))
 ]
 df[,
   cov_cat_imd := factor(
     cov_cat_imd,
     levels = c(
       "1 (most deprived)",
-      "10 (least deprived)",
       "2",
       "3",
       "4",
@@ -68,11 +68,11 @@ df[,
       "7",
       "8",
       "9",
+      "10 (least deprived)",
       "unknown"
     ),
     labels = c(
       "1-2 (most deprived)",
-      "9-10 (least deprived)",
       "1-2 (most deprived)",
       "3-4",
       "3-4",
@@ -81,10 +81,16 @@ df[,
       "7-8",
       "7-8",
       "9-10 (least deprived)",
-      "unknown"
+      "9-10 (least deprived)",
+      "Unknown"
     )
   )
 ]
+df[, cov_cat_sex := factor(cov_cat_sex, 
+  levels = c('female', 'male', 'intersex', 'unknown'),
+  labels = c('Female', 'Male', 'Intersex', 'Unknown'))
+]
+df[, cov_cat_region := fifelse(!is.na(cov_cat_region) & cov_cat_region != "", cov_cat_region, "Unknown")]
 
 # Get column names ----
 print('Get column names')

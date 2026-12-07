@@ -33,22 +33,15 @@ for (i in ystart:yend){
   )
 }
 
-# Add label for empty subgoup
-df[, c("sex", "region") := .(
-  fifelse(!is.na(sex) & sex != "", sex, "unknown"),
-  fifelse(!is.na(region) & region != "", region, "unknown")
-  )
-]
-
 # Set cov ref level
 df[,c("year", "age", "sex", "region", "imd", "ethnicity", "cms") := .(
   relevel(as.factor(year), ref = as.character(max(year))),
   relevel(as.factor(age), ref = "40-49"), 
-  relevel(as.factor(sex), ref = "male"), 
+  relevel(as.factor(sex), ref = "Male"), 
   relevel(as.factor(region), ref = "London"), 
   relevel(as.factor(imd), ref = "9-10 (least deprived)"), 
   relevel(as.factor(ethnicity), ref = "White British"),
-  relevel(as.factor(cms), ref = "Q1")
+  relevel(as.factor(cms), ref = "Q2")
   )]
 
 # Add offset term
@@ -131,7 +124,7 @@ fitfullmodel <- function(df, out_arg, metric_arg){
 outcomes <- c("osdmixed", "advdmixed", "ud",  "ad",  "cjd", "pd",  "ftd", "mnd", "psp", "vd",  "hd",  "msa", "cbd",
               "dlb", "dementia")
 
-metrics <- c("prevalence", "incidence", "fatality_1y", "fatality_5y")
+metrics <- c("prevalence", "incidence", "fatality_1y")
 
 modelresults <- rbindlist(lapply(outcomes, function(o) {
   rbindlist(lapply(metrics, function(m) {
@@ -147,17 +140,17 @@ fwrite(modelresults, file = paste0("output/models/tbl_modelfull_year_", ystart, 
 # Extract prediction results for age, sex, cms, deprivation
 print("Extract preds for age sex cms deprivation")
 
-results <- modelresults[!is.na(term) & !term %in% c("(Intercept)", "sexunknown", "imdunknown") & !grepl('^(year|ethnicity|region).*', term)]
+results <- modelresults[!is.na(term) & !term %in% c("(Intercept)", "sexUnknown", "imdUnknown") & !grepl('^(year|ethnicity|region).*', term)]
 
 lvls <- c("age18-39", "age40-49", "age50-59", "age60-69", "age70-79", "age80-89", "age90-99", "age100-110", 
-  "sexfemale", "sexmale", "sexintersex", "imd9-10 (least deprived)", "imd7-8", "imd5-6", "imd3-4", 
+  "sexFemale", "sexMale", "sexIntersex", "imd9-10 (least deprived)", "imd7-8", "imd5-6", "imd3-4", 
   "imd1-2 (most deprived)", "cmsQ1", "cmsQ2", "cmsQ3", "cmsQ4")
 
 results[,group := paste0(disease,metric,category)]
 
 results[, lab := factor(term, levels = lvls,labels = sub('^(age|cms|imd|sex)', '', lvls))]
 
-results[metric %in% c('prevalence', 'fatality_1y', 'fatality_5y'), pred := pred * 100]
+results[metric %in% c('prevalence', 'fatality_1y'), pred := pred * 100]
 
 # set color for each disease
 colpal <- setNames(
@@ -234,8 +227,7 @@ ggsave(g_pred, filename = paste0("output/figs/fig_preds_modelfull_year_", ystart
 
 # Forest plot for relative estiamtes
 print("Generate forest plot for relative estimates")
-results2 <- results[metric!='fatality_5y'] 
-results2 <- results2[results2[term %in% c("age40-49", "sexmale", "imd9-10 (least deprived)", "cmsQ1"), unique(group)], on="group"]
+results2 <- results[results[term %in% c("age40-49", "sexMale", "imd9-10 (least deprived)", "cmsQ1"), unique(group)], on="group"]
 results2[,lab:= factor(lab, levels = rev(levels(lab)))]
 results2[,metric := factor(metric,levels = c('prevalence', 'incidence', 'fatality_1y'))]
 g_forest <- ggplot(results2, aes(
@@ -266,7 +258,7 @@ ggsave(g_forest, filename = paste0("output/figs/fig_forest_modelfull_year_", yst
 
 # Heatmap for ethnicity
 print("Curate modelling results for ethnicity")
-results3 <- modelresults[category == "ethnicity" & metric!='fatality_5y' &term!="ethnicityMissing"]
+results3 <- modelresults[category == "ethnicity" & term!="ethnicityMissing"]
 results3[,group := paste0(disease,metric)]
 results3 <- results3[results3[term=="ethnicityWhite British",unique(group)],on="group"]
 results3 <- results3[term!="ethnicityWhite British"]
@@ -318,8 +310,7 @@ makeplot2 <- function(data) {
         limits = c(0.001, 0.05),
         breaks = c(0.001, 0.01, 0.025, 0.05),
         labels = c("<=0.001", "0.01", "0.025", ">=0.05"),
-        range = c(1, 6),
-        trans = "reverse",
+        range = c(6, 1),
         name = "P value"
       ) +
       coord_equal() +

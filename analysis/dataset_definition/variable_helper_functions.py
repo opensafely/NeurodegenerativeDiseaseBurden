@@ -50,6 +50,10 @@ def get_cms_on_date(input_date, death_date, return_components=False):
     cms = clinical_events.exists_for_patient().as_int().as_float() * 0
     components = {}
 
+    #check date validity
+    valid_tpp = check_date_validity(clinical_events.date, death_date)
+    valid_med = check_date_validity(medications.date, death_date)
+
     #any diagnosis ever before
     for name, codelist, weight in [
         ("alcohol", alcohol_codelist, 0.792243),
@@ -73,7 +77,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             )
         binary = (
             filtered.where(
-            check_date_validity(filtered.date, death_date=death_date).is_not_null()
+            valid_tpp.is_not_null()
             ).exists_for_patient()
             .as_int()
             )
@@ -94,11 +98,10 @@ def get_cms_on_date(input_date, death_date, return_components=False):
                 clinical_events.snomedct_code.is_in(codelist)
                 ).where(
                 clinical_events.date.is_before(input_date)
-                )
-        filtered2 = filtered.where(
-                check_date_validity(filtered.date, death_date=death_date).is_not_null()
+                ).where(
+                valid_tpp.is_not_null()
                 ).date.minimum_for_patient()
-        binary = ((filtered2.is_not_null()) & (filtered2 >= earliest)).as_int()
+        binary = ((filtered.is_not_null()) & (filtered >= earliest)).as_int()
         cms += binary.as_float() * weight
         if return_components:
             components[name] = binary
@@ -111,14 +114,13 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             clinical_events.snomedct_code.is_in(codelist)
             ).where(
             clinical_events.date.is_before(input_date)
+            ).where(
+            valid_tpp.is_not_null()
             )
-        filtered2 = filtered.where(
-            check_date_validity(filtered.date, death_date=death_date).is_not_null()
-            )
-        recent1 = filtered2.date.maximum_for_patient()
-        recent2 = filtered2.where(filtered2.date < recent1).date.maximum_for_patient()
-        value1 = filtered2.where(filtered2.date==recent1).numeric_value.minimum_for_patient()
-        value2 = filtered2.where(filtered2.date==recent2).numeric_value.minimum_for_patient()
+        recent1 = filtered.date.maximum_for_patient()
+        recent2 = filtered.where(filtered.date < recent1).date.maximum_for_patient()
+        value1 = filtered.where(filtered.date==recent1).numeric_value.minimum_for_patient()
+        value2 = filtered.where(filtered.date==recent2).numeric_value.minimum_for_patient()
         value = maximum_of(value1, value2)
         binary = ((value.is_not_null()) & (value < 60)).as_int()
         cms += binary.as_float() * weight
@@ -140,7 +142,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             clinical_events.date.is_before(input_date)
             )
         diag = filtered.where(
-            check_date_validity(filtered.date, death_date=death_date).is_not_null()
+            valid_tpp.is_not_null()
             ).exists_for_patient() 
         medfiltered = medications.where(
             medications.dmd_code.is_in(medlist)
@@ -150,7 +152,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             medications.date.is_on_or_after(earliest)    
             )
         med = medfiltered.where(
-            check_date_validity(medfiltered.date, death_date=death_date).is_not_null()
+            valid_med.is_not_null()
             ).exists_for_patient()
         binary = (diag & med).as_int()
         cms += binary.as_float() * weight
@@ -172,7 +174,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             clinical_events.date.is_before(input_date)
             )
         diag = filtered.where(
-            check_date_validity(filtered.date, death_date=death_date).is_not_null()
+            valid_tpp.is_not_null()
             ).exists_for_patient() 
         medfiltered = medications.where(
             medications.dmd_code.is_in(medlist)
@@ -182,7 +184,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             medications.date.is_on_or_after(earliest)    
             )
         med = medfiltered.where(
-            check_date_validity(medfiltered.date, death_date=death_date).is_not_null()
+            valid_med.is_not_null()
             ).date.count_distinct_for_patient() 
         binary = (diag | (med >= 4)).as_int()
         cms += binary.as_float() * weight
@@ -199,7 +201,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
                     clinical_events.date.is_before(input_date)
                     )
         diag = filtered.where(
-            check_date_validity(filtered.date, death_date=death_date).is_not_null()
+            valid_tpp.is_not_null()
             ).exists_for_patient() 
         medfiltered = medications.where(
             medications.dmd_code.is_in(medlist)
@@ -207,7 +209,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             medications.date.is_before(input_date)
             )
         med = medfiltered.where(
-            check_date_validity(medfiltered.date, death_date=death_date).is_not_null()
+            valid_med.is_not_null()
             ).exists_for_patient() 
         binary = (diag | med).as_int()
         cms += binary.as_float() * weight
@@ -231,7 +233,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             medications.date.is_on_or_after(earliest)    
             )
         med = medfiltered.where(
-            check_date_validity(medfiltered.date, death_date=death_date).is_not_null()
+            valid_med.is_not_null()
             ).date.count_distinct_for_patient() 
         binary = (med >= 4).as_int()
         cms += binary.as_float() * weight
@@ -255,7 +257,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             clinical_events.date.is_on_or_after(earliest)
             )
         diag = filtered.where(
-            check_date_validity(filtered.date, death_date=death_date).is_not_null()
+            valid_tpp.is_not_null()
             ).exists_for_patient() 
         medfiltered = medications.where(
             medications.dmd_code.is_in(medlist)
@@ -265,7 +267,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             medications.date.is_on_or_after(earliest)    
             )
         med = medfiltered.where(
-            check_date_validity(medfiltered.date, death_date=death_date).is_not_null()
+            valid_med.is_not_null()
             ).date.count_distinct_for_patient()   
         binary = (diag | (med >= 4)).as_int()
         cms += binary.as_float() * weight
@@ -287,7 +289,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             clinical_events.date.is_before(input_date)
             )
         diag = filtered.where(
-            check_date_validity(filtered.date, death_date=death_date).is_not_null()
+            valid_tpp.is_not_null()
             ).exists_for_patient() 
         medfiltered1 = medications.where(
             medications.dmd_code.is_in(medlist1)
@@ -297,7 +299,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             medications.date.is_on_or_after(earliest)    
             )
         med1 = medfiltered1.where(
-            check_date_validity(medfiltered1.date, death_date=death_date).is_not_null()
+            valid_med.is_not_null()
             ).date.count_distinct_for_patient()   
         medfiltered2 = medications.where(
             medications.dmd_code.is_in(medlist2)
@@ -307,7 +309,7 @@ def get_cms_on_date(input_date, death_date, return_components=False):
             medications.date.is_on_or_after(earliest)    
             )
         med2 = medfiltered2.where(
-            check_date_validity(medfiltered2.date, death_date=death_date).is_not_null()
+            valid_med.is_not_null()
             ).date.count_distinct_for_patient() 
         binary = (((~diag) & (med2 >= 4))| (med1 >= 4)).as_int()
         cms += binary.as_float() * weight

@@ -535,3 +535,11 @@ def first_matching_death_between(codelist, start_date, end_date, death_date):
         ).then(death_date)
     )
     return matching_valid_date
+
+def age_on(input_date, dob):
+    if isinstance(input_date, str):
+        input_date = date.fromisoformat(input_date)
+    age1 = (input_date - dob).years
+    last_birthday =  dob + years(age1)
+    age = age1.as_float() + (input_date - last_birthday).days/(input_date - (input_date-years(1))).days
+    return(age)

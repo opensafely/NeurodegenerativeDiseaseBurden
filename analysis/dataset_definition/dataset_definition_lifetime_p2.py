@@ -14,6 +14,7 @@ from variable_helper_functions import (
     first_matching_death_between,
     prevalent_tpp,
     prevalent_apc,
+    age_on
 )
 from datetime import date
 
@@ -34,7 +35,7 @@ index_date = maximum_of(dataset.dob + years(start_age), start_date)
 death_date = minimum_of(patients.date_of_death, ons_deaths.date)
 pat_end_date = minimum_of(end_date, death_date, practice_registrations.for_patient_on(index_date).end_date) 
 dataset.entryage = case(
-    when(index_date <= start_date).then((date.fromisoformat(start_date) - dataset.dob).days/365),
+    when(index_date <= start_date).then(age_on(start_date, dataset.dob)),
     when((index_date > start_date)
          & (index_date <= pat_end_date)).then(float(start_age))
 )
@@ -201,7 +202,7 @@ for name in ["cjd", "pd", "mnd", "psp", "hd", "msa", "cbd", "anyneuro"]:
     setattr(
         dataset,
         f"survage_{name}",
-        (tmp_fu - dataset.dob).days/365
+        age_on(tmp_fu, dataset.dob)
     )
 
 for name in ["dementia"]:
@@ -259,7 +260,7 @@ for name in ["dementia"]:
     setattr(
         dataset,
         f"survage_{name}",
-        (tmp_fu - dataset.dob).days/365
+        age_on(tmp_fu, dataset.dob)
     )
 
 ## Columns from 1st

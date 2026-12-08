@@ -11,6 +11,7 @@ from variable_helper_functions import (
     first_matching_death_between,
     prevalent_tpp,
     prevalent_apc,
+    age_on
 )
 
 # Create dataset
@@ -150,7 +151,7 @@ setattr(dataset,
 setattr(
         dataset,
         f"survage_dementia_compete",
-        (minimum_of(pat_end_date, inci_dementia_1) - dob).days/365
+        age_on(minimum_of(pat_end_date, inci_dementia_1), dob)
         )
 
 # Generate prevalent status for all dementia

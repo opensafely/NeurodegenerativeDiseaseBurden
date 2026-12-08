@@ -41,7 +41,7 @@ df[,c("year", "age", "sex", "region", "imd", "ethnicity", "cms") := .(
   relevel(as.factor(region), ref = "London"), 
   relevel(as.factor(imd), ref = "9-10 (least deprived)"), 
   relevel(as.factor(ethnicity), ref = "White British"),
-  relevel(as.factor(cms), ref = "Q2")
+  relevel(as.factor(cms), ref = "G2")
   )]
 
 # Add offset term
@@ -144,7 +144,7 @@ results <- modelresults[!is.na(term) & !term %in% c("(Intercept)", "sexUnknown",
 
 lvls <- c("age18-39", "age40-49", "age50-59", "age60-69", "age70-79", "age80-89", "age90-99", "age100-110", 
   "sexFemale", "sexMale", "sexIntersex", "imd9-10 (least deprived)", "imd7-8", "imd5-6", "imd3-4", 
-  "imd1-2 (most deprived)", "cmsQ1", "cmsQ2", "cmsQ3", "cmsQ4")
+  "imd1-2 (most deprived)", "cmsG1", "cmsG2", "cmsG3", "cmsG4")
 
 results[,group := paste0(disease,metric,category)]
 
@@ -227,7 +227,7 @@ ggsave(g_pred, filename = paste0("output/figs/fig_preds_modelfull_year_", ystart
 
 # Forest plot for relative estiamtes
 print("Generate forest plot for relative estimates")
-results2 <- results[results[term %in% c("age40-49", "sexMale", "imd9-10 (least deprived)", "cmsQ1"), unique(group)], on="group"]
+results2 <- results[results[term %in% c("age40-49", "sexMale", "imd9-10 (least deprived)", "cmsG2"), unique(group)], on="group"]
 results2[,lab:= factor(lab, levels = rev(levels(lab)))]
 results2[,metric := factor(metric,levels = c('prevalence', 'incidence', 'fatality_1y'))]
 g_forest <- ggplot(results2, aes(

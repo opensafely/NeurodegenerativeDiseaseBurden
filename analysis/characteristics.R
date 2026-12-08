@@ -47,12 +47,13 @@ df[,
 df[, "cov_cat_sex" := factor(cov_cat_sex, levels = c("female", "male", "intersex", "unknown"),labels = c("Female", "Male", "Intersex", "Unknown"))]
 
 df[,
-  "cov_cat_cms" := cut(
+  "cov_cat_cms" := as.character(cut(
     cov_num_cms,
-    breaks = quantile(cov_num_cms, probs = seq(0, 1, 0.25), na.rm = TRUE),
-    labels = c("Q1", "Q2", "Q3", "Q4"),
+    breaks = c(-1,0,3,6,11),
+    labels = c('G1', 'G2', 'G3', 'G4'),
+    right = TRUE,
     include.lowest = TRUE
-  )
+  ))
 ]
 df[,
   "cov_cat_imd" := factor(
@@ -161,7 +162,7 @@ get_summary <- function(df, outcome = NA){
     coh <- rbind(coh, tmp)
     if (i == "cms") {
       tmp2<- data.table(category=i, 
-                        group="median (Q1, Q3)", 
+                        group="Median (Q1, Q3)", 
                         n= sprintf(
                         "%.1f (%.1f, %.1f)",
                         dat[, median(cov_num_cms, na.rm = TRUE)],
@@ -265,7 +266,7 @@ makeplot <- function(data, bygroup=NA){
     gen_plot(data[group=="all"]) + theme(axis.title = element_text(size=10))
     } else {
         if (bygroup == "sex") 
-          groups = c("female", "male", "intersex")
+          groups = c("Female", "Male", "Intersex")
         if (bygroup == "age")
           groups = c(
           "18-39",
@@ -278,7 +279,7 @@ makeplot <- function(data, bygroup=NA){
           "100-110"
         )
         if (bygroup == "cms")
-          groups = c("Q1", "Q2", "Q3", "Q4")
+          groups = c("G1", "G2", "G3", "G4")
         if (bygroup == "imd")
           groups = c(
           "1-2 (most deprived)",
@@ -391,7 +392,7 @@ makeplot2 <- function(data, bygroup=NA){
     gen_plot(data[group=="all"]) + theme(axis.title = element_text(size=10))
     } else {
         if (bygroup == "sex") 
-          groups = c("female", "male", "intersex")
+          groups = c("Female", "Male", "Intersex")
         if (bygroup == "age")
           groups = c(
           "18-39",
@@ -404,7 +405,7 @@ makeplot2 <- function(data, bygroup=NA){
           "100-110"
         )
         if (bygroup == "cms")
-          groups = c("Q1", "Q2", "Q3", "Q4")
+          groups = c("G1", "G2", "G3", "G4")
         if (bygroup == "imd")
           groups = c(
           "1-2 (most deprived)",

@@ -50,7 +50,7 @@ df[,
   cov_cat_cms := as.character(cut(
     cov_num_cms,
     breaks = c(-1,0,3,6,11),
-    labels = c('Q1', 'Q2', 'Q3', 'Q4'),
+    labels = c('G1', 'G2', 'G3', 'G4'),
     right = TRUE,
     include.lowest = TRUE
   ))

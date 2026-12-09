@@ -19,6 +19,15 @@ agestart <- c(18, 50, 65, 80)
 
 source("analysis/fn-define_dates.R")
 
+# Define dates ----
+
+dates <- define_dates(start_year = ystart, end_year = yend)
+dates_month <- define_dates(start_year = ystart, end_year = yend, year = FALSE)
+
+# Add covid periods
+covid_dates <- data.frame(start_date=c('2019-11-01', '2021-04-01', '2021-08-01'), end_date=c('2019-12-31', '2021-07-31', '2022-03-31'))
+covid_dates$dataset_name <- paste(gsub('-','',covid_dates$start_date),gsub('-','',covid_dates$end_date),sep='_')
+
 # Specify defaults ----
 
 defaults_list <- list(
@@ -117,18 +126,38 @@ perform_calculations <- function(dataset_name) {
   )
 }
 
-
-# Create function to generate dataset for lifetime risk
-generate_dataset_liferisk <- function(start_year = ystart, end_year = yend, sage) {
+# Create function to generate dataset for lifetime risk part1
+generate_dataset_liferisk_p1 <- function(start_year = ystart, end_year = yend, sage) {
   splice(
-    comment(glue("Generate dataset for lifetime risk calculation from age {sage}")),
+    comment(glue("Generate dataset for lifetime risk calculation from age {sage} part1")),
+    action(
+      name = glue("generate_dataset_liferisk_age{sage}_p1"),
+      run = glue(
+        "ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p1.py",
+        " --output output/dataset_definition/dataset-lifetime-{start_year}0101_{end_year}1231_age{sage}_p1.csv.gz",
+        " -- --start_date {start_year}-01-01 --end_date {end_year}-12-31 --start_age {sage}"
+      ),
+      highly_sensitive = list(
+        dataset = glue(
+          "output/dataset_definition/dataset-lifetime-{start_year}0101_{end_year}1231_age{sage}_p1.csv.gz"
+        )
+      )
+    )
+   )
+}
+
+# Create function to generate dataset for lifetime risk part2
+generate_dataset_liferisk_p2 <- function(start_year = ystart, end_year = yend, sage) {
+  splice(
+    comment(glue("Generate dataset for lifetime risk calculation from age {sage} part2")),
     action(
       name = glue("generate_dataset_liferisk_age{sage}"),
       run = glue(
-        "ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime.py",
+        "ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p2.py",
         " --output output/dataset_definition/dataset-lifetime-{start_year}0101_{end_year}1231_age{sage}.csv.gz",
         " -- --start_date {start_year}-01-01 --end_date {end_year}-12-31 --start_age {sage}"
       ),
+      needs = list(glue("generate_dataset_liferisk_age{sage}_p1")),
       highly_sensitive = list(
         dataset = glue(
           "output/dataset_definition/dataset-lifetime-{start_year}0101_{end_year}1231_age{sage}.csv.gz"
@@ -194,12 +223,6 @@ convert_comment_actions <- function(yaml.txt) {
     str_replace_all("([^\\'])\\\n(\\s*)\\#\\#", "\\1\n\n\\2\\#\\#") %>%
     str_replace_all("\\#\\#\\'\\\n", "\n")
 }
-
-
-# Define dates ----
-
-dates <- define_dates(start_year = ystart, end_year = yend)
-dates_month <- define_dates(start_year = ystart, end_year = yend, year = FALSE)
 
 # Make actions list ----
 
@@ -343,13 +366,26 @@ actions_list <- splice(
     )
    ),
 
-   ## Generate lifetime risk datasets ----
+   ## Generate lifetime risk dataset part 1 ----
   splice(
     unlist(
       lapply(
         agestart,
         function(x) {
-          generate_dataset_liferisk(sage = x)
+          generate_dataset_liferisk_p1(sage = x)
+        }
+      ),
+      recursive = FALSE
+    )
+  ),
+
+  ## Generate lifetime risk dataset part 2 ----
+  splice(
+    unlist(
+      lapply(
+        agestart,
+        function(x) {
+          generate_dataset_liferisk_p2(sage = x)
         }
       ),
       recursive = FALSE
@@ -411,6 +447,23 @@ actions_list <- splice(
           "output/figs/fig_box_diagage_sex_{ystart}0101_{yend}1231.png"
         )
     )
+    )
+  ),
+
+  # Generate datasets for COVID periods
+  splice(
+    unlist(
+      lapply(
+        1:nrow(covid_dates),
+        function(x) {
+          generate_dataset(
+            start_date = covid_dates[x, ]$start_date,
+            end_date = covid_dates[x, ]$end_date,
+            dataset_name = covid_dates[x, ]$dataset_name
+          )
+        }
+      ),
+      recursive = FALSE
     )
   )
 )

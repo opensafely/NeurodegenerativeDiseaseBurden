@@ -1249,42 +1249,90 @@ actions:
         df: output/figs/tbl_round_year_2020_2023.csv
         g_bar: output/figs/fig_round_year_bar_2020_2023.png
 
-  ## Generate dataset for lifetime risk calculation from age 18 
+  ## Generate dataset for lifetime risk calculation from age 18 part1 
+
+  generate_dataset_liferisk_age18_p1:
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p1.py
+      --output output/dataset_definition/dataset-lifetime-20200101_20231231_age18_p1.csv.gz
+      -- --start_date 2020-01-01 --end_date 2023-12-31 --start_age 18
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_definition/dataset-lifetime-20200101_20231231_age18_p1.csv.gz
+
+  ## Generate dataset for lifetime risk calculation from age 50 part1 
+
+  generate_dataset_liferisk_age50_p1:
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p1.py
+      --output output/dataset_definition/dataset-lifetime-20200101_20231231_age50_p1.csv.gz
+      -- --start_date 2020-01-01 --end_date 2023-12-31 --start_age 50
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_definition/dataset-lifetime-20200101_20231231_age50_p1.csv.gz
+
+  ## Generate dataset for lifetime risk calculation from age 65 part1 
+
+  generate_dataset_liferisk_age65_p1:
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p1.py
+      --output output/dataset_definition/dataset-lifetime-20200101_20231231_age65_p1.csv.gz
+      -- --start_date 2020-01-01 --end_date 2023-12-31 --start_age 65
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_definition/dataset-lifetime-20200101_20231231_age65_p1.csv.gz
+
+  ## Generate dataset for lifetime risk calculation from age 80 part1 
+
+  generate_dataset_liferisk_age80_p1:
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p1.py
+      --output output/dataset_definition/dataset-lifetime-20200101_20231231_age80_p1.csv.gz
+      -- --start_date 2020-01-01 --end_date 2023-12-31 --start_age 80
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_definition/dataset-lifetime-20200101_20231231_age80_p1.csv.gz
+
+  ## Generate dataset for lifetime risk calculation from age 18 part2 
 
   generate_dataset_liferisk_age18:
-    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime.py
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p2.py
       --output output/dataset_definition/dataset-lifetime-20200101_20231231_age18.csv.gz
       -- --start_date 2020-01-01 --end_date 2023-12-31 --start_age 18
+    needs:
+    - generate_dataset_liferisk_age18_p1
     outputs:
       highly_sensitive:
         dataset: output/dataset_definition/dataset-lifetime-20200101_20231231_age18.csv.gz
 
-  ## Generate dataset for lifetime risk calculation from age 50 
+  ## Generate dataset for lifetime risk calculation from age 50 part2 
 
   generate_dataset_liferisk_age50:
-    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime.py
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p2.py
       --output output/dataset_definition/dataset-lifetime-20200101_20231231_age50.csv.gz
       -- --start_date 2020-01-01 --end_date 2023-12-31 --start_age 50
+    needs:
+    - generate_dataset_liferisk_age50_p1
     outputs:
       highly_sensitive:
         dataset: output/dataset_definition/dataset-lifetime-20200101_20231231_age50.csv.gz
 
-  ## Generate dataset for lifetime risk calculation from age 65 
+  ## Generate dataset for lifetime risk calculation from age 65 part2 
 
   generate_dataset_liferisk_age65:
-    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime.py
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p2.py
       --output output/dataset_definition/dataset-lifetime-20200101_20231231_age65.csv.gz
       -- --start_date 2020-01-01 --end_date 2023-12-31 --start_age 65
+    needs:
+    - generate_dataset_liferisk_age65_p1
     outputs:
       highly_sensitive:
         dataset: output/dataset_definition/dataset-lifetime-20200101_20231231_age65.csv.gz
 
-  ## Generate dataset for lifetime risk calculation from age 80 
+  ## Generate dataset for lifetime risk calculation from age 80 part2 
 
   generate_dataset_liferisk_age80:
-    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime.py
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_p2.py
       --output output/dataset_definition/dataset-lifetime-20200101_20231231_age80.csv.gz
       -- --start_date 2020-01-01 --end_date 2023-12-31 --start_age 80
+    needs:
+    - generate_dataset_liferisk_age80_p1
     outputs:
       highly_sensitive:
         dataset: output/dataset_definition/dataset-lifetime-20200101_20231231_age80.csv.gz
@@ -1383,4 +1431,34 @@ actions:
         g_source_imd: output/figs/fig_bar_diagsource_imd_20200101_20231231.png
         g_diagage_all: output/figs/fig_box_diagage_all_20200101_20231231.png
         g_diagage_sex: output/figs/fig_box_diagage_sex_20200101_20231231.png
+
+  ## Generate dataset-20191101_20191231 
+
+  generate_dataset-20191101_20191231:
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition.py
+      --output output/dataset_definition/dataset-20191101_20191231.csv.gz -- --start_date
+      2019-11-01 --end_date 2019-12-31
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_definition/dataset-20191101_20191231.csv.gz
+
+  ## Generate dataset-20210401_20210731 
+
+  generate_dataset-20210401_20210731:
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition.py
+      --output output/dataset_definition/dataset-20210401_20210731.csv.gz -- --start_date
+      2021-04-01 --end_date 2021-07-31
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_definition/dataset-20210401_20210731.csv.gz
+
+  ## Generate dataset-20210801_20220331 
+
+  generate_dataset-20210801_20220331:
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition.py
+      --output output/dataset_definition/dataset-20210801_20220331.csv.gz -- --start_date
+      2021-08-01 --end_date 2022-03-31
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_definition/dataset-20210801_20220331.csv.gz
 

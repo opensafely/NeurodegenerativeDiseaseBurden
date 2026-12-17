@@ -1,6 +1,5 @@
 library(data.table)
 library(ggplot2)
-library(viridisLite)
 library(patchwork)
 
 # Define output folder 
@@ -8,6 +7,8 @@ print("Define output folder")
 
 fs::dir_create(here::here("output/models/"))
 fs::dir_create(here::here("output/figs/"))
+
+source('analysis/func.R')
 
 # Specify arguments 
 print('Specify arguments')
@@ -33,134 +34,45 @@ for (i in ystart:yend){
   )
 }
 
-# Set cov ref level
-df[,c("year", "age", "sex", "region", "imd", "ethnicity", "cms") := .(
-  relevel(as.factor(year), ref = as.character(max(year))),
-  relevel(as.factor(age), ref = "40-49"), 
-  relevel(as.factor(sex), ref = "Male"), 
-  relevel(as.factor(region), ref = "London"), 
-  relevel(as.factor(imd), ref = "9-10 (least deprived)"), 
-  relevel(as.factor(ethnicity), ref = "White British"),
-  relevel(as.factor(cms), ref = "G2")
-  )]
+# Clean dataset
+print('Clean dataset')
+df <- clean_byallg(df)
 
-# Add offset term
-df[, logdenom := log(denom)]  
-
-# Remove zeros
-df <- df[!(numer==0 | denom==0)]
-
-# Function to fit model and extract coefficients and predictions
-fitfullmodel <- function(df, out_arg, metric_arg){
-  data = df[disease == out_arg & metric == metric_arg]
-  
-  tryCatch({
-      #fit model
-      fit <- glm(numer ~
-      year + age + sex + region + imd + ethnicity + cms, 
-        offset = logdenom, data = data, family = quasipoisson(link = "log")
-        )
-      #get model coef
-      coefs <- summary(fit)$coefficients
-      dt <- as.data.table(coefs, keep.rownames = "term")
-      setnames(dt, c("Estimate", "Std. Error", "t value", "Pr(>|t|)"),
-                    c("estimate", "std_error", "statistic", "p_value"))
-      
-      #get response for different cov comb
-      vars <- c("year", "age", "sex", "region", "imd", "ethnicity", "cms")
-
-      # get levels actually retained in model frame
-      mf <- model.frame(fit)
-
-      # ref level of each factor
-      ref <- lapply(mf[vars], function(x) {
-        levels(x)[1] 
-      })
-      ref <- as.data.frame(ref)
-
-      # generate predictions
-      pred_dt <- do.call(
-        rbind,
-        lapply(vars, function(v) {
-          x <- mf[[v]]
-          levs <- levels(x)
-          do.call(
-            rbind,
-            lapply(levs, function(z) {
-              tmp <- ref
-              tmp[[v]] <- z
-              tmp[['logdenom']] <- 0
-              data.frame(category = v, term = paste0(v, z), pred = predict(fit, newdata = tmp, type = "response"))
-            })
-          )
-        })
-      )
-      rownames(pred_dt) <- NULL
-      
-      #combine results
-      dt2 <- merge(dt, pred_dt, by = "term", all = TRUE)
-      dt2[, c("disease", "metric", "error") := .(out_arg, metric_arg, NA_character_)]
-      setcolorder(dt2, c("disease", "metric", "category", "term", "estimate", "std_error", "statistic", "p_value", "pred", "error"))
-      dt2
-    },
-    #get error message if model fails 
-    error = function(e) {
-      data.table(
-        disease = out_arg,
-        metric = metric_arg,
-        category = NA_character_,
-        term = NA_character_,
-        estimate = NA_real_,
-        std_error = NA_real_,
-        statistic = NA_real_,
-        p_value = NA_real_,
-        pred = NA_real_,
-        error = e$message
-      )
-    }) 
-}
-
-# Fit models for all outcomes and metrics
-outcomes <- c("osdmixed", "advdmixed", "ud",  "ad",  "cjd", "pd",  "ftd", "mnd", "psp", "vd",  "hd",  "msa", "cbd",
-              "dlb", "dementia")
-
-metrics <- c("prevalence", "incidence", "fatality_1y")
-
+# Fit models fully adjusted
+print('Fully adjusted models')
 modelresults <- rbindlist(lapply(outcomes, function(o) {
   rbindlist(lapply(metrics, function(m) {
-    fitfullmodel(df = df, out_arg = o, metric_arg = m)
+    print(paste(o, m))
+    fitmodel(dt = df, out_arg = o, metric_arg = m)
   }))
 }))
 
 modelresults[, c("irr", "lcl", "hcl") := .(exp(estimate), exp(estimate - 1.96 *std_error), exp(estimate + 1.96 *std_error))]
 
-# Save results
-fwrite(modelresults, file = paste0("output/models/tbl_modelfull_year_", ystart, "_", yend, ".csv"))
+fwrite(modelresults, file = paste0("output/models/tbl_modelfull_year_", ystart, "_", yend, ".csv"), na="NA")
 
 # Extract prediction results for age, sex, cms, deprivation
 print("Extract preds for age sex cms deprivation")
 
-results <- modelresults[!is.na(term) & !term %in% c("(Intercept)", "sexUnknown", "imdUnknown") & !grepl('^(year|ethnicity|region).*', term)]
-
-lvls <- c("age18-39", "age40-49", "age50-59", "age60-69", "age70-79", "age80-89", "age90-99", "age100-110", 
-  "sexFemale", "sexMale", "sexIntersex", "imd9-10 (least deprived)", "imd7-8", "imd5-6", "imd3-4", 
-  "imd1-2 (most deprived)", "cmsG1", "cmsG2", "cmsG3", "cmsG4")
-
-results[,group := paste0(disease,metric,category)]
-
-results[, lab := factor(term, levels = lvls,labels = sub('^(age|cms|imd|sex)', '', lvls))]
+results <- modelresults[!is.na(term) & category %in% c('age', 'sex', 'imd', 'cms')]
 
 results[metric %in% c('prevalence', 'fatality_1y'), pred := pred * 100]
 
-# set color for each disease
-colpal <- setNames(
-  viridisLite::turbo(length(outcomes)),
-  outcomes[order(substr(outcomes,1,1))]
-)
+results[, group := paste0(disease,metric,category)]
+
+lvls <- c("age18-39", "age40-49", "age50-59", "age60-69", "age70-79", "age80-89", "age90-99", "age100-110", 
+  "sexFemale", "sexMale", "imd9-10 (least deprived)", "imd7-8", "imd5-6", "imd3-4", 
+  "imd1-2 (most deprived)", "cmsG1", "cmsG2", "cmsG3")
+
+tmp <- rbindlist(lapply(outcomes, function(x) rbindlist(lapply(metrics, function(m) data.table(disease=x, metric=m, term=lvls)))))
+results2  <- results[tmp,on=.(disease,metric,term)]
+results2[is.na(category),category:=sub('^(age|cms|imd|sex).+','\\1',term)]
+results2[is.na(group), group:= paste0(disease,metric,category)]
+results2[, lab:=factor(term, levels=lvls, labels=sub('^(age|cms|imd|sex)', '', lvls))]
 
 #Plot for preds
 print("Generate plot for preds")
-makesubplot <- function(data, label){
+makesubplot <- function(data, label, ylog=FALSE){
 ggplot(data,
        aes(
          x = lab,
@@ -197,28 +109,30 @@ ggplot(data,
   ) +
   annotate(
     "segment",
-    x = 9, xend = 11,
+    x = 9, xend = 10,
     y = 0, yend = 0,
     linewidth = 1
   )+
   annotate(
     "segment",
-    x = 12, xend = 16,
+    x = 11, xend = 15,
     y = 0, yend = 0,
     linewidth = 1
   )+
   annotate(
     "segment",
-    x = 17, xend = 20,
+    x = 16, xend = 18,
     y = 0, yend = 0,
     linewidth = 1
   ) +
-  scale_y_continuous(expand = expansion(mult = c(0,0.02)))
+  scale_y_continuous(expand = expansion(mult = c(0,0.02))) +
+  scale_x_discrete(drop=FALSE) +
+  if (ylog) scale_y_log10()
 }
 
-p1 <-  makesubplot(results[metric=='prevalence'],'Percentage (%)')
-p2 <-  makesubplot(results[metric=='incidence'],'Events per 100,000 person-years')
-p3 <-  makesubplot(results[metric=='fatality_1y'],'Fatality percentage (%)')
+p1 <-  makesubplot(results2[metric=='prevalence'],'Percentage (%)')
+p2 <-  makesubplot(results2[metric=='incidence'],'Events per 100,000 person-years')
+p3 <-  makesubplot(results2[metric=='fatality_1y'],'Fatality percentage (%)')
 
 g_pred <- (p1 | p2| p3) +
   plot_layout(guides = 'collect')
@@ -228,12 +142,16 @@ ggsave(g_pred, filename = paste0("output/figs/fig_preds_modelfull_year_", ystart
 # Forest plot for relative estiamtes
 print("Generate forest plot for relative estimates")
 results2 <- results[results[term %in% c("age40-49", "sexMale", "imd9-10 (least deprived)", "cmsG2"), unique(group)], on="group"]
-results2[,lab:= factor(lab, levels = rev(levels(lab)))]
+results2 <- results2[!term %in% c("age40-49", "sexMale", "imd9-10 (least deprived)", "cmsG2")]
+lvls <- lvls[!lvls %in%c("age40-49", "sexMale", "imd9-10 (least deprived)", "cmsG2")]
+lvls <- lvls[length(lvls):1]
+results2[,lab:= factor(term, levels = lvls, labels=sub('^(age|cms|imd|sex)','',lvls))]
 results2[,metric := factor(metric,levels = c('prevalence', 'incidence', 'fatality_1y'))]
 g_forest <- ggplot(results2, aes(
   x = irr,
   y = lab,
-  color = disease
+  color = disease,
+  shape = category
 )) +
   geom_vline(xintercept = 1, linetype = "dashed") +
   geom_point(position = position_dodge(width = 0.5), show.legend = FALSE) +
@@ -253,12 +171,13 @@ g_forest <- ggplot(results2, aes(
     c(prevalence = 'Prevalence', incidence = 'Incidence', fatality_1y = 'Fatality')
   )) +
   scale_x_log10() +
-  theme_bw()
+  theme_bw() +
+  guides(shape = "none")
 ggsave(g_forest, filename = paste0("output/figs/fig_forest_modelfull_year_", ystart, "_", yend, ".png"), width = 10, units = "in")
 
 # Heatmap for ethnicity
 print("Curate modelling results for ethnicity")
-results3 <- modelresults[category == "ethnicity" & term!="ethnicityMissing"]
+results3 <- modelresults[category == "ethnicity"]
 results3[,group := paste0(disease,metric)]
 results3 <- results3[results3[term=="ethnicityWhite British",unique(group)],on="group"]
 results3 <- results3[term!="ethnicityWhite British"]

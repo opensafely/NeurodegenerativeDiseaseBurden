@@ -1118,62 +1118,18 @@ actions:
   ## Fit models for covid periods 
 
   model_covid:
-    run: r:v2 analysis/models/modelcovid.R 2020_2023
+    run: r:v2 analysis/models/modelcovid.R 4
     needs:
-    - calculations-20200101_20200131
-    - calculations-20200201_20200229
-    - calculations-20200301_20200331
-    - calculations-20200401_20200430
-    - calculations-20200501_20200531
-    - calculations-20200601_20200630
-    - calculations-20200701_20200731
-    - calculations-20200801_20200831
-    - calculations-20200901_20200930
-    - calculations-20201001_20201031
-    - calculations-20201101_20201130
-    - calculations-20201201_20201231
-    - calculations-20210101_20210131
-    - calculations-20210201_20210228
-    - calculations-20210301_20210331
-    - calculations-20210401_20210430
-    - calculations-20210501_20210531
-    - calculations-20210601_20210630
-    - calculations-20210701_20210731
-    - calculations-20210801_20210831
-    - calculations-20210901_20210930
-    - calculations-20211001_20211031
-    - calculations-20211101_20211130
-    - calculations-20211201_20211231
-    - calculations-20220101_20220131
-    - calculations-20220201_20220228
-    - calculations-20220301_20220331
-    - calculations-20220401_20220430
-    - calculations-20220501_20220531
-    - calculations-20220601_20220630
-    - calculations-20220701_20220731
-    - calculations-20220801_20220831
-    - calculations-20220901_20220930
-    - calculations-20221001_20221031
-    - calculations-20221101_20221130
-    - calculations-20221201_20221231
-    - calculations-20230101_20230131
-    - calculations-20230201_20230228
-    - calculations-20230301_20230331
-    - calculations-20230401_20230430
-    - calculations-20230501_20230531
-    - calculations-20230601_20230630
-    - calculations-20230701_20230731
-    - calculations-20230801_20230831
-    - calculations-20230901_20230930
-    - calculations-20231001_20231031
-    - calculations-20231101_20231130
-    - calculations-20231201_20231231
+    - calculations-20191101_20191231
+    - calculations-20210401_20210731
+    - calculations-20210801_20220331
+    - calculations-20200101_20201231
     outputs:
       moderately_sensitive:
-        modelresults: output/models/tbl_modelcovid_month_2020_2023.csv
-        g_covid_avg: output/figs/fig_modelcovid_avg_2020_2023.png
-        g_covid_pred1: output/figs/fig_modelcovid_pred1_2020_2023.png
-        g_covid_pred2: output/figs/fig_modelcovid_pred2_2020_2023.png
+        overall: output/figs/tbl_round_covid_4p.csv
+        g_covid_overall: output/figs/fig_covid_overall_4p.png
+        modelresults: output/models/tbl_modelcovid_4p.csv
+        g_est: output/figs/fig_covid_modelpred_4p.png
 
   ## Plot monthly results 
 
@@ -1461,4 +1417,37 @@ actions:
     outputs:
       highly_sensitive:
         dataset: output/dataset_definition/dataset-20210801_20220331.csv.gz
+
+  ## Perform calculations for dataset-20191101_20191231 
+
+  calculations-20191101_20191231:
+    run: r:v2 analysis/calculations/calculation.R 20191101_20191231
+    needs:
+    - generate_dataset-20191101_20191231
+    outputs:
+      moderately_sensitive:
+        results: output/calculations/results-20191101_20191231.csv
+        results_byallg: output/calculations/results-byallg-20191101_20191231.csv
+
+  ## Perform calculations for dataset-20210401_20210731 
+
+  calculations-20210401_20210731:
+    run: r:v2 analysis/calculations/calculation.R 20210401_20210731
+    needs:
+    - generate_dataset-20210401_20210731
+    outputs:
+      moderately_sensitive:
+        results: output/calculations/results-20210401_20210731.csv
+        results_byallg: output/calculations/results-byallg-20210401_20210731.csv
+
+  ## Perform calculations for dataset-20210801_20220331 
+
+  calculations-20210801_20220331:
+    run: r:v2 analysis/calculations/calculation.R 20210801_20220331
+    needs:
+    - generate_dataset-20210801_20220331
+    outputs:
+      moderately_sensitive:
+        results: output/calculations/results-20210801_20220331.csv
+        results_byallg: output/calculations/results-byallg-20210801_20220331.csv
 

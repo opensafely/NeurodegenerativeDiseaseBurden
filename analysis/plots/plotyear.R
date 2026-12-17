@@ -7,6 +7,9 @@ print("Define output folder")
 
 fs::dir_create(here::here("output/figs/"))
 
+# Source function
+source("analysis/func.R")
+
 # Specify arguments 
 print('Specify arguments')
 
@@ -34,26 +37,18 @@ for (i in ystart:yend){
         as.integer(substr(dataset_name,5,6)) == as.integer(substr(dataset_name,14,15)), 
         as.integer(substr(dataset_name,5,6)),
         NA_integer_)]
-  tmp[category == "", category := "unknown"]
   df <- rbind(df, tmp[metric == "incidence" & bygroup == "all"])
 }
 
-# Round counts
-print("Round counts")
-
-roundmid_any <- function(x, to=6){
-  # like round_any, but centers on (integer) midpoint of the rounding points
-  ceiling(x/to)*to - (floor(to/2)*(x!=0))
-}
-df[, c("numer_midpoint6", "denom_midpoint6") := .(roundmid_any(numer), denom)]
-df[, "result_midpoint6_derived" := numer_midpoint6 / denom_midpoint6]
-
+#Apply sc rule
+print('Apply sc rule')
+df <- sc(df, 'numer', 'denom', 'metric', preserve = c('disease', 'metric', 'year'))
 fwrite(df, paste0("output/figs/tbl_round_year_", ystart, "_", yend, ".csv"))
 
 # Bar plots for dementia
 outcomes <- c("ad", "ud", "vd", "ftd", "dlb", "advdmixed", "osdmixed")
 df <- df[disease %in% outcomes]
-df[, prop := round(numer_midpoint6/sum(numer_midpoint6)*100,1), by = year]
+df[, prop := round(numer_midpoint6/sum(numer_midpoint6, na.rm = TRUE)*100,1), by = .(year)]
 g_bar <- ggplot(df, aes(
   x = factor(year),
   y = prop,

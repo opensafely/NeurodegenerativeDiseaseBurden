@@ -9,7 +9,7 @@ print("Define output folder")
 fs::dir_create(here::here("output/figs/"))
 
 # Source date function
-source("analysis/fn-define_dates.R")
+source("analysis/func.R")
 
 # Specify arguments 
 print('Specify arguments')
@@ -37,40 +37,24 @@ for (i in dates$dataset_name){
   tmp[, "date" := as.IDate(substr(i, 1, 8), format = "%Y%m%d")]
   df <- rbind(df, tmp)
 }
-
-# Round results
-print('Round results')
-roundmid_any <- function(x, to=6){
-  # like round_any, but centers on (integer) midpoint of the rounding points
-  ceiling(x/to)*to - (floor(to/2)*(x!=0))
-}
-df[metric %in% c("prevalence", "fatality_1y", "fatality_5y"), 
-  c("numer_midpoint6", "denom_midpoint6") := .(roundmid_any(numer), roundmid_any(denom))]
-df[metric == "incidence", c("numer_midpoint6", "denom_midpoint6") := .(roundmid_any(numer), denom)]
-df[metric %in% c("prevalence", "fatality_1y", "fatality_5y"), "result_midpoint6_derived" := numer_midpoint6 / denom_midpoint6 *100]
-df[metric == "incidence", "result_midpoint6_derived" := numer_midpoint6 / denom_midpoint6]
-
-# Save rounded results
-fwrite(df[,.(metric, disease, date, numer_midpoint6, denom_midpoint6, result_midpoint6_derived, result)], 
+fwrite(df[,.(metric, disease, date, numer, denom, result)], 
        paste0("output/figs/tbl_raw_month_", ystart, "_", yend, ".csv"))
-fwrite(df[,.(metric, disease, date, numer_midpoint6, denom_midpoint6, result_midpoint6_derived)], 
-       paste0("output/figs/tbl_round_month_", ystart, "_", yend, ".csv"))
+
+#Apply sc rule
+print('Apply sc rule')
+rd <- sc(df, 'numer', 'denom', 'metric', preserve = c('disease', 'metric', 'date'))
+fwrite(rd, paste0("output/figs/tbl_round_month_", ystart, "_", yend, ".csv"))
        
 # Function to generate plots
-ds <- c("osdmixed", "advdmixed", "ud",  "ad",  "cjd", "pd",  "ftd", "mnd", "psp", "vd",  "hd",  "msa", "cbd",
-        "dlb", "dementia")
-colpal <- setNames(
-  viridisLite::turbo(length(ds)),
-  ds[order(substr(ds,1,1))]
-)
-
-make_plot <- function(data, rounded = TRUE, ylab, ylog = TRUE) { 
+make_plot <- function(dt, rounded = TRUE, ylab, ylog = TRUE) { 
+  data <- copy(dt)
   if (rounded) {
     setnames(data, "result_midpoint6_derived", "result_to_plot")
   } else {
     setnames(data, "result", "result_to_plot")
   }
   ggplot(data, aes(x = date, y = result_to_plot, group = disease, color = disease)) +
+    geom_point(size=1, show.legend = FALSE) +
     geom_line(linewidth = .8, show.legend = TRUE) +
     scale_x_date(
       breaks = seq(min(data$date), max(data$date), by = "12 months"),
@@ -89,10 +73,9 @@ make_plot <- function(data, rounded = TRUE, ylab, ylog = TRUE) {
 
 # Use rounded results
 print('Generate plot for rounded monthly results')
-p1 <- make_plot(df[df$metric == "prevalence"], TRUE, "Prevalence(%)", TRUE)
-p2 <- make_plot(df[df$metric == "incidence"], TRUE, "Incidence(per 100,000 person-years)", TRUE)
-p3 <- make_plot(df[df$metric == "fatality_1y" & !disease %in% c("cbd", "cjd")], TRUE, "1-year fatality(%)", FALSE)
-# p4 <- make_plot(df[df$metric == "fatality_5y" & !disease %in% c("cbd", "cjd")], TRUE, "5-year fatality(%)", FALSE)
+p1 <- make_plot(rd[metric == "prevalence"], TRUE, "Prevalence(%)", TRUE)
+p2 <- make_plot(rd[metric == "incidence"], TRUE, "Incidence(per 100,000 person-years)", TRUE)
+p3 <- make_plot(rd[metric == "fatality_1y" & !disease %in% c("cbd", "cjd")], TRUE, "1-year fatality(%)", FALSE)
 
 g_round <- (p1 | p2 | p3) +
      plot_layout(guides = "collect")
@@ -102,12 +85,11 @@ ggsave(g_round, filename = paste0("output/figs/fig_round_month_", ystart, "_", y
 
 rm(list=c("p1", "p2", "p3", "g_round"))
 
-# Use rounded results
+# Use raw results
 print('Generate plot for raw monthly results')
-p1 <- make_plot(df[df$metric == "prevalence"], FALSE, "Prevalence(%)", TRUE) 
-p2 <- make_plot(df[df$metric == "incidence"], FALSE, "Incidence(per 100,000 person-years)", TRUE)
-p3 <- make_plot(df[df$metric == "fatality_1y"], FALSE, "1-Year fatality(%)", FALSE)
-# p4 <- make_plot(df[df$metric == "fatality_5y"], FALSE, "5-Year fatality(%)", FALSE)
+p1 <- make_plot(df[metric == "prevalence"], FALSE, "Prevalence(%)", TRUE) 
+p2 <- make_plot(df[metric == "incidence"], FALSE, "Incidence(per 100,000 person-years)", TRUE)
+p3 <- make_plot(df[metric == "fatality_1y"], FALSE, "1-Year fatality(%)", FALSE)
 
 g_raw <- (p1 | p2 | p3) +
      plot_layout(guides = "collect")

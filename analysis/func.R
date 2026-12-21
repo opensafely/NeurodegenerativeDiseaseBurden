@@ -74,7 +74,7 @@ sc <- function(dt, ncol='numer', dcol='denom', mcol='metric', preserve=c('metric
 # Clean byallg dataset
 clean_byallg <- function(dt) {
   # Remove unknown categories
-  tmp <- dt[sex%in%c('Male', 'Female') & region!='Unknown' & imd!='Unknown' & ethnicity!='Missing']
+  tmp <- dt[sex%in%c('Male', 'Female') & region!='Unknown' & imd!='Unknown']
 
   # Remove zero denom
   tmp <- tmp[denom!=0]
@@ -121,6 +121,7 @@ fitmodel <- function(dt, out_arg, metric_arg,
       disease = out_arg, metric = metric_arg, category = NA_character_,
       term = NA_character_, estimate = NA_real_, std_error = NA_real_,
       statistic = NA_real_, p_value = NA_real_, pred = NA_real_,
+      irr = NA_real_, lcl = NA_real_, hcl = NA_real_,
       model_r2 = NA_real_, model_deviance = NA_real_,
       model_null_deviance = NA_real_, model_dispersion = NA_real_,
       error = message
@@ -150,6 +151,11 @@ fitmodel <- function(dt, out_arg, metric_arg,
     }
     model_dispersion <- if (fit$df.residual > 0) {
       sum(residuals(fit, type = "pearson")^2) / fit$df.residual
+    } else {
+      NA_real_
+    }
+    ratio_critical <- if (fit$df.residual > 0) {
+      qt(0.975, df = fit$df.residual)
     } else {
       NA_real_
     }
@@ -190,11 +196,15 @@ fitmodel <- function(dt, out_arg, metric_arg,
       model_deviance = fit$deviance,
       model_null_deviance = fit$null.deviance,
       model_dispersion = model_dispersion,
+      irr = exp(estimate),
+      lcl = exp(estimate - ratio_critical * std_error),
+      hcl = exp(estimate + ratio_critical * std_error),
       error = NA_character_
     )]
     setcolorder(tmpc, c(
       "disease", "metric", "category", "term", "estimate", "std_error",
-      "statistic", "p_value", "pred", "model_r2", "model_deviance",
+      "statistic", "p_value", "pred", "irr", "lcl", "hcl", 
+      "model_r2", "model_deviance",
       "model_null_deviance", "model_dispersion", "error"
     ))
     tmpc

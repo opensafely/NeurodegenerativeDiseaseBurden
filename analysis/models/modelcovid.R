@@ -100,13 +100,11 @@ modelresults <- rbindlist(lapply(outcomes, function(o) {
     fitmodel(dt = df, out_arg = o, metric_arg = m, covariates = c("tp", "age", "sex", "region", "imd", "ethnicity", "cms"))
   }))
 }))
-
-modelresults[, c("irr", "lcl", "hcl") := .(exp(estimate), exp(estimate - 1.96 *std_error), exp(estimate + 1.96 *std_error))]
 modelresults[, c("percent", "lp", "hp") := .((irr-1)*100, (lcl-1)*100, (hcl-1)*100)]
 fwrite(modelresults, file = paste0("output/models/tbl_modelcovid_", cp, ".csv"), na='NA')
 
 # Extract results for tp 
-results <- modelresults[!is.na(term) & category == 'tp']
+results <- modelresults[category == 'tp']
 results[metric %in% c('prevalence', 'fatality_1y'), pred := pred * 100]
 results[, "tp" := sub('^tp','',term)]
 lvls = c("Pre pandemic", "COVID-19, no vaccination", 
@@ -114,10 +112,7 @@ lvls = c("Pre pandemic", "COVID-19, no vaccination",
     "After COVID-19 restrictions")
 tmp <- rbindlist(lapply(outcomes, function(x) rbindlist(lapply(metrics, function(m) data.table(disease=x, metric=m,tp=lvls)))))
 results2  <- results[tmp,on=.(disease,metric,tp)]
-results2[, "tp" := factor(tp, levels = c("Pre pandemic", "COVID-19, no vaccination", 
-    "Post widespread vaccination",
-    "After COVID-19 restrictions"))
-        ]
+results2[, "tp" := factor(tp, levels = lvls)]
 print('Plot covid estimates accounted for covs')
 g_est <- covid_plot(results2, use='pred')
 ggsave(g_est, filename = paste0("output/figs/fig_covid_modelpred", "_", cp, ".png"), width=16, units="in")

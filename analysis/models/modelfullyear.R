@@ -46,20 +46,14 @@ modelresults <- rbindlist(lapply(outcomes, function(o) {
     fitmodel(dt = df, out_arg = o, metric_arg = m)
   }))
 }))
-
-modelresults[, c("irr", "lcl", "hcl") := .(exp(estimate), exp(estimate - 1.96 *std_error), exp(estimate + 1.96 *std_error))]
-
 fwrite(modelresults, file = paste0("output/models/tbl_modelfull_year_", ystart, "_", yend, ".csv"), na="NA")
 
 # Extract prediction results for age, sex, cms, deprivation
 print("Extract preds for age sex cms deprivation")
 
-results <- modelresults[!is.na(term) & category %in% c('age', 'sex', 'imd', 'cms')]
-
+results <- modelresults[category %in% c('age', 'sex', 'imd', 'cms')]
 results[metric %in% c('prevalence', 'fatality_1y'), pred := pred * 100]
-
 results[, group := paste0(disease,metric,category)]
-
 lvls <- c("age18-39", "age40-49", "age50-59", "age60-69", "age70-79", "age80-89", "age90-99", "age100-110", 
   "sexFemale", "sexMale", "imd9-10 (least deprived)", "imd7-8", "imd5-6", "imd3-4", 
   "imd1-2 (most deprived)", "cmsG1", "cmsG2", "cmsG3")
@@ -138,9 +132,11 @@ g_pred <- (p1 | p2| p3) +
   plot_layout(guides = 'collect')
 
 ggsave(g_pred, filename = paste0("output/figs/fig_preds_modelfull_year_", ystart, "_", yend, ".png"), width = 16, units = "in")
+rm(results2)
 
 # Forest plot for relative estiamtes
 print("Generate forest plot for relative estimates")
+
 results2 <- results[results[term %in% c("age40-49", "sexMale", "imd9-10 (least deprived)", "cmsG2"), unique(group)], on="group"]
 results2 <- results2[!term %in% c("age40-49", "sexMale", "imd9-10 (least deprived)", "cmsG2")]
 lvls <- lvls[!lvls %in%c("age40-49", "sexMale", "imd9-10 (least deprived)", "cmsG2")]
@@ -174,6 +170,7 @@ g_forest <- ggplot(results2, aes(
   theme_bw() +
   guides(shape = "none")
 ggsave(g_forest, filename = paste0("output/figs/fig_forest_modelfull_year_", ystart, "_", yend, ".png"), width = 10, units = "in")
+rm(results, results2)
 
 # Heatmap for ethnicity
 print("Curate modelling results for ethnicity")
@@ -198,10 +195,11 @@ lvls <- c(
           "African",
           "Other Black",
           "Chinese",
-          "All other ethnic groups"
+          "All other ethnic groups",
+          "Missing"
           )
-lvls <- lvls[order(substr(lvls,1,1))]
-results3[, "lab" := factor(lab ,levels = lvls)]
+lvls <- lvls[order(substr(lvls,1,1),decreasing = TRUE)]
+results3[, "lab" := factor(lab, levels = lvls)]
 
 print("Function to gen heatmap for ethnicity")
 makeplot2 <- function(data) {

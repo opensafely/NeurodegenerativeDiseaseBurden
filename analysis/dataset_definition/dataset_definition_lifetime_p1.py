@@ -30,6 +30,19 @@ dob = patients.date_of_birth - days(patients.date_of_birth.day - 15)
 index_date = maximum_of(dob + years(start_age), start_date)
 death_date = minimum_of(patients.date_of_death, ons_deaths.date)
 pat_end_date = minimum_of(end_date, death_date, practice_registrations.for_patient_on(index_date).end_date) 
+entryage = case(
+    when(index_date <= start_date).then(age_on(start_date, dob)),
+    when((index_date > start_date)
+         & (index_date <= pat_end_date)).then(float(start_age))
+)
+
+# Define population
+population = (
+    ((death_date >= index_date)|(death_date.is_null()))
+    & (practice_registrations.exists_for_patient_on(index_date)) 
+    & (entryage <= 110) & (entryage >= start_age)
+    )
+dataset.define_population(population)
 
 # Outcomes
 olists = {
@@ -269,5 +282,3 @@ for name in ['ad', 'vd', 'ud', 'ftd', 'dlb', 'osd']:
                     otherwise = 0              
                 )
                 )  
-
-dataset.define_population(patients.exists_for_patient())

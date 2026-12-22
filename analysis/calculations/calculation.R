@@ -49,8 +49,9 @@ df[,
 df[,
   cov_cat_cms := as.character(cut(
     cov_num_cms,
-    breaks = c(-1,0,3,6,11),
-    labels = c('G1', 'G2', 'G3', 'G4'),
+    # breaks = c(-1,0,3,6,11),
+    breaks = c(-1,0,1,11),
+    labels = c('G1', 'G2', 'G3'),
     right = TRUE,
     include.lowest = TRUE
   ))

@@ -17,7 +17,7 @@ agestart <- c(18, 50, 65, 80)
 
 # Source functions ----
 
-source("analysis/fn-define_dates.R")
+source("analysis/func.R")
 
 # Define dates ----
 
@@ -25,8 +25,10 @@ dates <- define_dates(start_year = ystart, end_year = yend)
 dates_month <- define_dates(start_year = ystart, end_year = yend, year = FALSE)
 
 # Add covid periods
+cp <- 4
 covid_dates <- data.frame(start_date=c('2019-11-01', '2021-04-01', '2021-08-01'), end_date=c('2019-12-31', '2021-07-31', '2022-03-31'))
 covid_dates$dataset_name <- paste(gsub('-','',covid_dates$start_date),gsub('-','',covid_dates$end_date),sep='_')
+covid_needs <- c(covid_dates$dataset_name, '20200101_20201231')
 
 # Specify defaults ----
 
@@ -302,21 +304,19 @@ actions_list <- splice(
       run = glue(
         "r:v2 analysis/models/modelcovid.R"
       ),
-      arguments = glue("{ystart}_{yend}"),
-      needs = lapply(dates_month$dataset_name, function(i) glue("calculations-{i}")),
+      arguments = glue("{cp}"),
+      needs = lapply(covid_needs, function(i) glue("calculations-{i}")),
       moderately_sensitive = list(
+        overall = glue("output/figs/tbl_round_covid_{cp}p.csv"),
+        g_covid_overall = glue("output/figs/fig_covid_overall_{cp}p.png"),
         modelresults = glue(
-          "output/models/tbl_modelcovid_month_{ystart}_{yend}.csv"
+          "output/models/tbl_modelcovid_{cp}p.csv"
         ),
-        g_covid_avg = glue("output/figs/fig_modelcovid_avg_{ystart}_{yend}.png"
-        ),
-        g_covid_pred1 = glue("output/figs/fig_modelcovid_pred1_{ystart}_{yend}.png"
-        ),
-        g_covid_pred2 = glue("output/figs/fig_modelcovid_pred2_{ystart}_{yend}.png"
+        g_est = glue("output/figs/fig_covid_modelpred_{cp}p.png"
+        )      
         )
       )
-    )
-  ),
+    ),
 
   ## Plot results ----
   splice(
@@ -459,6 +459,21 @@ actions_list <- splice(
           generate_dataset(
             start_date = covid_dates[x, ]$start_date,
             end_date = covid_dates[x, ]$end_date,
+            dataset_name = covid_dates[x, ]$dataset_name
+          )
+        }
+      ),
+      recursive = FALSE
+    )
+  ),
+
+  # Calculate metrics for COVID periods
+  splice(
+    unlist(
+      lapply(
+        1:nrow(covid_dates),
+        function(x) {
+          perform_calculations(
             dataset_name = covid_dates[x, ]$dataset_name
           )
         }

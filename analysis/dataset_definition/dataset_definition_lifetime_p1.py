@@ -36,14 +36,6 @@ entryage = case(
          & (index_date <= pat_end_date)).then(float(start_age))
 )
 
-# Define population
-population = (
-    ((death_date >= index_date)|(death_date.is_null()))
-    & (practice_registrations.exists_for_patient_on(index_date)) 
-    & (entryage <= 110) & (entryage >= start_age)
-    )
-dataset.define_population(population)
-
 # Outcomes
 olists = {
     "osd": {"snomed": specified_dementia_snomed, "icd": specified_dementia_icd},
@@ -65,6 +57,19 @@ olists["dementia"] = {
     "snomed": specified_dementia_snomed+unspecified_dementia_snomed+alzheimers_snomed+vascular_snomed+frontotemporal_snomed+lewybody_snomed, 
     "icd": specified_dementia_icd+unspecified_dementia_icd+alzheimers_icd+vascular_icd+frontotemporal_icd
 }
+
+# Define population
+cond = (first_matching_tpp_between(olists["dementia"]["snomed"], pat_end_date, death_date).is_not_null()
+        ) | (first_matching_apc_between(olists["dementia"]["icd"], pat_end_date, death_date).is_not_null()
+) | (first_matching_death_between(olists["dementia"]["icd"], index_date, pat_end_date, death_date).is_not_null())
+
+population = (
+    ((death_date >= index_date)|(death_date.is_null()))
+    & (practice_registrations.exists_for_patient_on(index_date)) 
+    & (entryage <= 110) & (entryage >= start_age)
+    & (cond)
+    )
+dataset.define_population(population)
 
 # Generate inci status and survage for competing dementia subtypes
 inci_dementia_source = {}

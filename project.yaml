@@ -1451,3 +1451,11 @@ actions:
         results: output/calculations/results-20210801_20220331.csv
         results_byallg: output/calculations/results-byallg-20210801_20220331.csv
 
+  ## Generate lifetime cohort
+  generate_dataset_liferisk_age18_v1:
+    run: ehrql:v1 generate-dataset analysis/dataset_definition/dataset_definition_lifetime_v1.py
+      --output output/dataset_definition/dataset-lifetime-20200101_20231231_age18_v1.csv.gz
+      -- --start_date 2020-01-01 --end_date 2023-12-31 --start_age 18
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_definition/dataset-lifetime-20200101_20231231_age18_v1.csv.gz
